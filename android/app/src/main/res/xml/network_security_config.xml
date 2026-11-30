@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP is needed only for DevoArc devices on the local network: OrbitDrive LAN remote (it has no TLS certificate). Every LAN
+     request and reply is authenticated with HMAC-SHA256 (docs/23_WIFI_LAN_CONTROL.md). Internet traffic
+     (Open-Meteo) uses HTTPS. BodyCam (camera AP at 192.168.4.1, token-authenticated) also needs it. Android cannot whitelist private IP ranges, so cleartext is allowed app-wide. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

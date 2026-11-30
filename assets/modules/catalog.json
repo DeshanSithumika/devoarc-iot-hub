@@ -1,0 +1,329 @@
+{
+  "modules": [
+    {
+      "moduleId": "devoarc.orbitdrive",
+      "productId": "devoarc-orbitdrive-v1",
+      "name": "OrbitDrive",
+      "category": "Smart displays",
+      "tagline": "Round dashboard display for speed, time, weather and media",
+      "description": "A small desk/dashboard robot with a round display. The phone sends GPS speed, clock, weather, media and (Android) notification summaries over encrypted Bluetooth LE. Optional Wi-Fi mode adds stand-alone clock and weather and authenticated LAN remote control.",
+      "version": "1.0.0",
+      "minimumCoreVersion": "1.0.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-C3 + GC9A01",
+        "Waveshare ESP32-S3-Touch-LCD-1.28",
+        "Waveshare ESP32-S3-Touch-LCD-2.1"
+      ],
+      "requiredPermissions": [
+        "bluetooth",
+        "location",
+        "notificationAccess:android"
+      ],
+      "supportedFeatures": [
+        "gpsSpeed",
+        "clock",
+        "weather",
+        "mediaInfo",
+        "mediaControl:android",
+        "notificationSummary:android",
+        "tripStats",
+        "wifiStandalone",
+        "lanRemote",
+        "displaySettings",
+        "diagnostics"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "ble",
+          "name": "orbitdrive-ble",
+          "version": 1,
+          "purpose": "Pairing (LE Secure Connections, passkey), live data, settings"
+        },
+        {
+          "transport": "lan",
+          "name": "orbitdrive-lan",
+          "version": 1,
+          "purpose": "Remote control on the local network (HMAC challenge-response)"
+        }
+      ],
+      "configurationSchema": {
+        "brightness": {
+          "type": "integer",
+          "min": 5,
+          "max": 100
+        },
+        "theme": {
+          "type": "integer",
+          "min": 0,
+          "max": 2
+        },
+        "unit": {
+          "type": "string",
+          "allowed": [
+            "kmh",
+            "mph"
+          ]
+        },
+        "clock24": {
+          "type": "boolean"
+        }
+      },
+      "commands": [
+        {
+          "name": "NEXT_SCREEN"
+        },
+        {
+          "name": "PREVIOUS_SCREEN"
+        },
+        {
+          "name": "SET_BRIGHTNESS",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 5,
+              "max": 100
+            }
+          ]
+        },
+        {
+          "name": "SET_THEME",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 0,
+              "max": 2
+            }
+          ]
+        },
+        {
+          "name": "SET_SPEED_UNIT",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "name": "SET_CLOCK_FORMAT",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "name": "SET_NOTIF_PREVIEW",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 0,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "name": "CLEAR_NOTIFICATIONS"
+        },
+        {
+          "name": "REQUEST_STATUS"
+        },
+        {
+          "name": "PING"
+        },
+        {
+          "name": "WIFI_SCAN"
+        },
+        {
+          "name": "SYNC_NOW"
+        },
+        {
+          "name": "STANDBY"
+        },
+        {
+          "name": "IDENTIFY"
+        },
+        {
+          "name": "SHOW_SCREEN",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 0,
+              "max": 6
+            }
+          ]
+        },
+        {
+          "name": "TIMER_START",
+          "params": [
+            {
+              "name": "val",
+              "type": "integer",
+              "min": 1,
+              "max": 35999
+            }
+          ]
+        },
+        {
+          "name": "TIMER_CANCEL"
+        }
+      ],
+      "hardwareNotes": [
+        "Protocol and app unit-tested; not yet validated on physical hardware (DEVOARC-ORBITDRIVE-V1/docs/21_KNOWN_LIMITATIONS.md).",
+        "Notification and media forwarding are Android-only (iOS restricts access)."
+      ],
+      "releaseStatus": "TESTING",
+      "releaseNotes": "Ported from the stand-alone OrbitDrive app into DevoArc IoT Hub.",
+      "checksum": "sha256:16da70ef5e651c4d0cd43b135e90b718d37939c6c6eff16747647cace78cba47"
+    },
+    {
+      "moduleId": "devoarc.bodycam",
+      "productId": "devoarc-bodycam-v1",
+      "name": "BodyCam",
+      "category": "Cameras",
+      "tagline": "Wearable camera with live preview, recording control and downloads",
+      "description": "ESP32-CAM based wearable camera that records MJPEG/AVI to microSD. Pair by scanning the QR sticker; the camera can also join your phone's hotspot or home Wi-Fi through Bluetooth setup.",
+      "version": "1.0.0",
+      "minimumCoreVersion": "1.0.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "AI-Thinker ESP32-CAM (OV2640)"
+      ],
+      "requiredPermissions": [
+        "camera",
+        "bluetooth",
+        "localNetwork"
+      ],
+      "supportedFeatures": [
+        "qrPairing",
+        "livePreview",
+        "recordingControl",
+        "recordingsDownload",
+        "wifiProvisioning",
+        "cameraSettings",
+        "shareAccess"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "wifiAccessPoint",
+          "name": "bodycam-http",
+          "version": 1,
+          "purpose": "Status, recording, files, settings, MJPEG preview (token auth)"
+        },
+        {
+          "transport": "ble",
+          "name": "bodycam-ble-setup",
+          "version": 1,
+          "purpose": "Encrypted Wi-Fi credential provisioning"
+        }
+      ],
+      "configurationSchema": {},
+      "commands": [
+        {
+          "name": "RECORD_START"
+        },
+        {
+          "name": "RECORD_STOP"
+        },
+        {
+          "name": "SYNC_TIME"
+        },
+        {
+          "name": "WIFI_FORGET"
+        }
+      ],
+      "hardwareNotes": [
+        "Must pass DEVOARC-BODYCAM-V1/tests/ACCEPTANCE_CHECKLIST.md on real hardware before release.",
+        "The REC LED is always on while recording; use only where recording is permitted."
+      ],
+      "releaseStatus": "TESTING",
+      "releaseNotes": "Ported from the stand-alone DevoArc BodyCam app into DevoArc IoT Hub.",
+      "checksum": "sha256:6751f392efe01c89a189cc7e1f6f10b89a6880cd88ba2066043b23e228b59029"
+    },
+    {
+      "moduleId": "devoarc.minicam",
+      "productId": "devoarc-kids-minicam-v1",
+      "name": "MiniCam (Kids)",
+      "category": "Kids",
+      "tagline": "Kids' camera with parent-approved photo transfer",
+      "description": "Transfers go through the DevoArc Family backend; the camera has no inbound server. Not available until that backend exists.",
+      "version": "0.1.0",
+      "minimumCoreVersion": "1.1.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-S3-WROOM-1-N16R8 + OV3660"
+      ],
+      "requiredPermissions": [
+        "bluetooth"
+      ],
+      "supportedFeatures": [
+        "wifiProvisioning",
+        "photoTransfer"
+      ],
+      "communicationProtocols": [
+        {
+          "transport": "ble",
+          "name": "esp-idf-wifi-prov-sec1",
+          "version": 1,
+          "purpose": "Wi-Fi provisioning"
+        },
+        {
+          "transport": "cloud",
+          "name": "devoarc-family-api",
+          "version": 1,
+          "purpose": "Manifest and transfer approval"
+        }
+      ],
+      "hardwareNotes": [
+        "Firmware host-tested only; no board purchased yet. Backend not implemented."
+      ],
+      "releaseStatus": "DRAFT",
+      "releaseNotes": "",
+      "checksum": "sha256:e98a1373fbc71072ef352655c2c43cb9f169413e3e2f9875df45240db34b99af"
+    },
+    {
+      "moduleId": "devoarc.bionic_butterfly",
+      "productId": "devoarc-bionic-butterfly",
+      "name": "Bionic Butterfly",
+      "category": "Flying",
+      "tagline": "Remote-controlled biomimetic butterfly",
+      "description": "Controlled by its own nRF24L01+ two-joystick transmitter. Phone control would need a Bluetooth bridge that the hardware does not have yet.",
+      "version": "0.1.0",
+      "minimumCoreVersion": "1.1.0",
+      "supportedPlatforms": [
+        "android",
+        "ios"
+      ],
+      "supportedDeviceModels": [
+        "ESP32-C3 SuperMini + nRF24L01+"
+      ],
+      "supportedFeatures": [],
+      "communicationProtocols": [],
+      "hardwareNotes": [
+        "Concept stage; not built or flown. No phone-facing protocol."
+      ],
+      "releaseStatus": "DRAFT",
+      "releaseNotes": "",
+      "checksum": "sha256:056888a5b8d5f9c6ba1f4cfba739fe771706fe66942ddeb2b42fd85649b37eaa"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "DEVOARC_ENV": "development",
+  "DEVOARC_MODULES_URL": "https://raw.githubusercontent.com/DeshanSithumika/devoarc-modules/main/catalog.json",
+  "DEVOARC_MANIFEST_PUBKEY": "c4kwQ3EOmiH4s2Zx9Wa/Hbv6FvzbyA8fLgL2bjkmKLY="
+}
