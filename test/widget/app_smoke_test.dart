@@ -11,6 +11,7 @@ import 'package:devoarc_iot_hub/features/settings/app_preferences.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:devoarc_iot_hub/features/devices/presentation/add_device_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -117,7 +118,7 @@ void main() {
     await tearDownApp(tester, c);
   });
 
-  testWidgets('install a module from Explore, then it is offered in Add device', (tester) async {
+  testWidgets('install a module from Explore, then Add device on its page goes straight to its pairing', (tester) async {
     final c = await pumpApp(tester);
     await tester.tap(nav('Explore'));
     await tester.pumpAndSettle();
@@ -129,7 +130,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add a device'), findsOneWidget);
 
+    // from the module's own page: no product chooser, that module's pairing flow opens directly on top
+    // (this test's fake module pairs with an empty page)
     await tester.tap(find.text('Add a device'));
+    await tester.pumpAndSettle();
+    expect(find.text('What are you adding?', skipOffstage: false), findsNothing);
+    expect(find.byType(AddDeviceScreen), findsNothing, reason: 'covered by the pairing flow');
+    expect(find.byType(AddDeviceScreen, skipOffstage: false), findsOneWidget);
+
+    // cancelling the pairing returns to the module page, not to a product list
+    Navigator.of(tester.element(find.byType(AddDeviceScreen, skipOffstage: false)), rootNavigator: true).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AddDeviceScreen, skipOffstage: false), findsNothing);
+    expect(find.text('Add a device'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // the general Add device (Devices tab) still lists only installed modules
+    await tester.tap(nav('Devices'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add device').first);
     await tester.pumpAndSettle();
     expect(find.text('What are you adding?'), findsOneWidget);
     expect(find.text('BodyCam'), findsOneWidget);

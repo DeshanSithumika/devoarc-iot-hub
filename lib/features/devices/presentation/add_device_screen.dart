@@ -14,14 +14,34 @@ import 'device_providers.dart';
 
 /// Step 1 of pairing: choose the product. Each module then runs its own hardware-specific flow
 /// (BLE scan + passkey, QR + Wi-Fi join…) and returns a [PairedDevice], which Core registers.
+///
+/// With [moduleId] (opened from that module's page) the chooser is skipped: the module's pairing flow starts at once,
+/// and cancelling it goes straight back to where the user came from. If that module is not installed and enabled,
+/// the normal chooser is shown instead.
 class AddDeviceScreen extends ConsumerStatefulWidget {
-  const AddDeviceScreen({super.key});
+  const AddDeviceScreen({super.key, this.moduleId});
+  final String? moduleId;
   @override
   ConsumerState<AddDeviceScreen> createState() => _AddDeviceScreenState();
 }
 
 class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
   bool _registering = false;
+
+  /// True while the module given by [AddDeviceScreen.moduleId] is being paired directly (chooser hidden).
+  bool _direct = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.moduleId;
+    if (id != null && ref.read(activeModulesProvider).any((e) => e.manifest.moduleId == id) && ref.read(moduleImplProvider(id)) != null) {
+      _direct = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pair(id);
+      });
+    }
+  }
 
   Future<void> _pair(String moduleId) async {
     final impl = ref.read(moduleImplProvider(moduleId));
@@ -30,7 +50,12 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       context,
       rootNavigator: true,
     ).push<PairedDevice>(MaterialPageRoute(builder: impl.buildPairingFlow, fullscreenDialog: true));
-    if (paired == null || !mounted) return;
+    if (!mounted) return;
+    if (paired == null) {
+      if (_direct) context.pop();                 // cancelled: back to the module's page, not to a product list
+      return;
+    }
+    if (_direct) setState(() => _direct = false);   // any error below is shown on the normal screen
     if (paired.moduleId != moduleId) {
       _snack('Pairing returned a device for a different module. Nothing was registered.');
       return;
@@ -57,6 +82,8 @@ class _AddDeviceScreenState extends ConsumerState<AddDeviceScreen> {
       appBar: AppBar(title: const Text('Add device')),
       body: _registering
           ? const LoadingView(label: 'Registering device…')
+          : _direct
+          ? const LoadingView(label: 'Starting pairing…')
           : catalog.isLoading
           ? const SkeletonList(count: 2)
           : ListView(

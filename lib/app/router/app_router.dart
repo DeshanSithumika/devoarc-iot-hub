@@ -65,7 +65,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Full-screen routes above the shell.
-      GoRoute(parentNavigatorKey: _rootKey, path: '/devices/add', builder: (_, _) => const AddDeviceScreen()),
+      // `?module=<moduleId>` (from a module's page) skips the product chooser and starts that module's pairing.
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/devices/add',
+        builder: (_, s) {
+          final module = s.uri.queryParameters['module'];
+          return AddDeviceScreen(moduleId: module != null && _moduleIdPattern.hasMatch(module) ? module : null);
+        },
+      ),
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: '/devices/:id',

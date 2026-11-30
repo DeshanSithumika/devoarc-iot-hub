@@ -245,10 +245,10 @@ class _ModuleDetailsScreenState extends ConsumerState<ModuleDetailsScreen> {
         icon: const Icon(Icons.system_update),
         label: Text('Update to ${entry.manifest.version}'),
       ),
-      OutlinedButton(onPressed: () => context.push('/devices/add'), child: const Text('Add a device')),
+      OutlinedButton(onPressed: () => context.push('/devices/add?module=$id'), child: const Text('Add a device')),
     ],
     ModuleInstallState.installed => [
-      FilledButton.icon(onPressed: () => context.push('/devices/add'), icon: const Icon(Icons.add), label: const Text('Add a device')),
+      FilledButton.icon(onPressed: () => context.push('/devices/add?module=$id'), icon: const Icon(Icons.add), label: const Text('Add a device')),
     ],
     ModuleInstallState.disabled => [
       FilledButton.icon(
