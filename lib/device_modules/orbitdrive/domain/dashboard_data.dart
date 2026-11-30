@@ -30,7 +30,18 @@ enum PowerMode {
 }
 
 class DeviceSettings {
+  /// face: 0 digital, 1 analog, 2 robot eyes only (animated).
   int brightness = 80, theme = 0, timeoutS = 60, standbyMin = 10, face = 0, alertKmh = 0;
+
+  /// Pop-up card on the display when a notification (bit 0) or an incoming call (bit 1) arrives.
+  int popup = 3, popupS = 8;
+
+  /// Long text scrolls across the display (marquee) instead of being cut with "...".
+  bool scroll = true;
+
+  /// True when the device firmware knows the eyes face, pop-ups and scrolling (it reports "scroll").
+  /// Older firmware rejects face 2, so the app only offers these when this is set.
+  bool displayExtras = false;
   bool nightOn = false;
   int nightFrom = 22 * 60, nightTo = 6 * 60, nightBright = 15;
   bool mph = false, clock24 = true, preview = false;
@@ -66,6 +77,10 @@ class DeviceSettings {
       locName = l['name'] as String? ?? '';
     }
     face = (m['face'] as num?)?.toInt() ?? face;
+    displayExtras = m.containsKey('scroll');
+    popup = ((m['popup'] as num?)?.toInt() ?? popup).clamp(0, 3);
+    popupS = ((m['popup_s'] as num?)?.toInt() ?? popupS).clamp(3, 30);
+    scroll = m['scroll'] as bool? ?? scroll;
     alertKmh = (m['alert_kmh'] as num?)?.toInt() ?? alertKmh;
     final nt = m['night'];
     if (nt is Map) {
@@ -78,6 +93,11 @@ class DeviceSettings {
     if (n is Map) lanEnabled = n['enabled'] as bool? ?? false;
   }
 
+  bool get notifPopup => (popup & 1) != 0;
+  set notifPopup(bool on) => popup = on ? popup | 1 : popup & ~1;
+  bool get callPopup => (popup & 2) != 0;
+  set callPopup(bool on) => popup = on ? popup | 2 : popup & ~2;
+
   /// "cfg" message for the CONFIG characteristic (unframed): display + power settings only.
   Map<String, Object?> toCfg() => {
     'v': 1,
@@ -89,7 +109,8 @@ class DeviceSettings {
     'preview': preview,
     'timeout_s': timeoutS,
     'power': {'mode': powerMode.index, 'standby_min': standbyMin},
-    'face': face,
+    'face': displayExtras ? face : face.clamp(0, 1),
+    if (displayExtras) ...{'popup': popup, 'popup_s': popupS, 'scroll': scroll},
     'alert_kmh': alertKmh,
     'night': {'on': nightOn, 'from': nightFrom, 'to': nightTo, 'bright': nightBright},
   };

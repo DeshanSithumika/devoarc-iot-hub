@@ -75,9 +75,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const Text('Clock face'),
             const SizedBox(height: 6),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Digital'), icon: Icon(Icons.looks_one_outlined)),
-                ButtonSegment(value: 1, label: Text('Analog'), icon: Icon(Icons.schedule)),
+              segments: [
+                const ButtonSegment(value: 0, label: Text('Digital'), icon: Icon(Icons.looks_one_outlined)),
+                const ButtonSegment(value: 1, label: Text('Analog'), icon: Icon(Icons.schedule)),
+                ButtonSegment(value: 2, label: const Text('Eyes'), icon: const Icon(Icons.visibility_outlined), enabled: _s.displayExtras),
               ],
               selected: {_s.face},
               onSelectionChanged: enabled
@@ -126,6 +127,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   : null,
             ),
+          ],
+        ),
+        SectionCard(
+          title: 'Pop-ups & scrolling text',
+          icon: Icons.notifications_active_outlined,
+          children: [
+            if (enabled && !_s.displayExtras)
+              Text('Update the OrbitDrive firmware to use the eyes face, pop-ups and scrolling text.', style: TextStyle(color: context.oc.warn)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Notification pop-up'),
+              subtitle: const Text('Shows the app and message on the display when a notification arrives. Message text only appears if notification text is allowed below.'),
+              value: _s.notifPopup,
+              onChanged: enabled && _s.displayExtras
+                  ? (v) {
+                      _s.notifPopup = v;
+                      _write(l);
+                    }
+                  : null,
+            ),
+            if (_s.notifPopup) ...[
+              Text('Show for ${_s.popupS} s'),
+              Slider(
+                min: 3,
+                max: 30,
+                divisions: 27,
+                value: _s.popupS.clamp(3, 30).toDouble(),
+                label: '${_s.popupS} s',
+                onChanged: enabled && _s.displayExtras ? (v) => setState(() => _s.popupS = v.round()) : null,
+                onChangeEnd: enabled && _s.displayExtras ? (_) => _write(l) : null,
+              ),
+            ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Incoming call pop-up'),
+              subtitle: const Text('Caller name with a ringing ring until the call ends. Off: the display switches to the notifications page instead.'),
+              value: _s.callPopup,
+              onChanged: enabled && _s.displayExtras
+                  ? (v) {
+                      _s.callPopup = v;
+                      _write(l);
+                    }
+                  : null,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Scroll long text'),
+              subtitle: const Text('Long song titles, app names, callers and messages slide across the display instead of being cut off with "...".'),
+              value: _s.scroll,
+              onChanged: enabled && _s.displayExtras
+                  ? (v) {
+                      _s.scroll = v;
+                      _write(l);
+                    }
+                  : null,
+            ),
+            Text('Tap the display to hide a pop-up. Max saver mode keeps text and eyes still to save battery.', style: TextStyle(color: context.oc.text2, fontSize: 12)),
           ],
         ),
         SectionCard(
