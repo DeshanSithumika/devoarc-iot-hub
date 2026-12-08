@@ -9,6 +9,7 @@ import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/device_contro
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/widgets/section_card.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/widgets/ui_kit.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/diagnostics_screen.dart';
+import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/firmware_update_screen.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/device_wifi_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/remote_access_setup_screen.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/presentation/wifi_setup_screen.dart';
@@ -178,6 +179,23 @@ class DeviceConnectionScreen extends ConsumerWidget {
           ],
         ),
         const SectionLabel('Help'),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.system_update),
+            title: const Text('Firmware update'),
+            subtitle: Text('Installed: ${l.fwInfo['fw'] ?? '-'} · update over Wi-Fi'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('Firmware update')),
+                  body: const OrbitScope(child: FirmwareUpdateScreen()),
+                ),
+              ),
+            ),
+          ),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.monitor_heart_outlined),

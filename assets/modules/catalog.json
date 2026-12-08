@@ -7,7 +7,7 @@
       "category": "Smart displays",
       "tagline": "Round dashboard display for speed, time, weather and media",
       "description": "A small desk/dashboard robot with a round display. The phone sends GPS speed, clock, weather, media and (Android) notification summaries over encrypted Bluetooth LE. Optional Wi-Fi mode adds stand-alone clock and weather and authenticated LAN remote control.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "minimumCoreVersion": "1.0.0",
       "supportedPlatforms": [
         "android",
@@ -34,6 +34,11 @@
         "wifiStandalone",
         "lanRemote",
         "displaySettings",
+        "robotEyesFace",
+        "notificationPopup",
+        "callPopup",
+        "scrollingText",
+        "firmwareUpdate",
         "diagnostics"
       ],
       "communicationProtocols": [
@@ -48,6 +53,12 @@
           "name": "orbitdrive-lan",
           "version": 1,
           "purpose": "Remote control on the local network (HMAC challenge-response)"
+        },
+        {
+          "transport": "lan",
+          "name": "orbitdrive-ota",
+          "version": 1,
+          "purpose": "Firmware update: the device downloads the image from the phone over Wi-Fi; size and SHA-256 come over encrypted BLE"
         }
       ],
       "configurationSchema": {
@@ -70,6 +81,32 @@
         },
         "clock24": {
           "type": "boolean"
+        },
+        "face": {
+          "type": "integer",
+          "min": 0,
+          "max": 2,
+          "labels": [
+            "Digital",
+            "Analog",
+            "Eyes"
+          ]
+        },
+        "popup": {
+          "type": "integer",
+          "min": 0,
+          "max": 3,
+          "description": "Pop-up card bitmask: 1 notifications, 2 incoming calls"
+        },
+        "popup_s": {
+          "type": "integer",
+          "min": 3,
+          "max": 30,
+          "description": "Notification pop-up duration in seconds"
+        },
+        "scroll": {
+          "type": "boolean",
+          "description": "Scroll long text across the display instead of truncating it"
         }
       },
       "commands": [
@@ -186,8 +223,10 @@
         "Notification and media forwarding are Android-only (iOS restricts access)."
       ],
       "releaseStatus": "TESTING",
-      "releaseNotes": "Ported from the stand-alone OrbitDrive app into DevoArc IoT Hub.",
-      "checksum": "sha256:16da70ef5e651c4d0cd43b135e90b718d37939c6c6eff16747647cace78cba47"
+      "releaseNotes": "Firmware update over Wi-Fi: install the firmware built into the hub, a .bin file or a download link. Includes 1.0.2: robot-eyes face, notification and call pop-ups, scrolling text.",
+      "accentColor": "#1CC6B4",
+      "publisher": "DevoArc",
+      "checksum": "sha256:30c0bce46de9f239af82af35583f36de8861b005976c19f41ba80e81fd48c100"
     },
     {
       "moduleId": "devoarc.bodycam",

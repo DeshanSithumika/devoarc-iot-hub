@@ -221,7 +221,7 @@ String buildTextMessage(int seq, String text, {int seconds = 10}) => jsonEncode(
 });
 
 // ---------------------------------------------------------------- device -> phone
-enum DeviceMessageType { command, ack, error, status, config, wifiScan, unknown }
+enum DeviceMessageType { command, ack, error, status, config, wifiScan, ota, unknown }
 
 class DeviceMessage {
   final DeviceMessageType type;
@@ -255,6 +255,8 @@ class DeviceMessage {
         return DeviceMessage(DeviceMessageType.config, seq, m);
       case 'wifi_scan':
         return DeviceMessage(DeviceMessageType.wifiScan, seq, m);
+      case 'ota':
+        return DeviceMessage(DeviceMessageType.ota, seq, m);
       default:
         return DeviceMessage(DeviceMessageType.unknown, seq, m);
     }

@@ -17,6 +17,7 @@ import 'data/device_discovery.dart';
 import 'data/lan_client.dart';
 import 'data/native_bridge.dart';
 import 'services/device_wifi_service.dart';
+import 'services/firmware_update_service.dart';
 import 'services/gps_service.dart';
 import 'services/media_service.dart';
 import 'services/notification_service.dart';
@@ -43,9 +44,11 @@ class OrbitServices with WidgetsBindingObserver {
        lan = LanClient(storage: secureStore, gate: gate) {
     deviceWifi = DeviceWifiService(link, gate: gate);
     trip = TripService(gps);
+    firmware = FirmwareUpdateService(link);
     sync = OrbitSync(ble: link, gps: gps, weather: weather, media: media, notifications: notifications, time: time)
       ..wifi = deviceWifi
       ..trip = trip
+      ..firmware = firmware
       ..gate = gate;
     link.addListener(_onLinkChanged);
   }
@@ -66,6 +69,7 @@ class OrbitServices with WidgetsBindingObserver {
   final timer = TimerService();
   late final DeviceWifiService deviceWifi;
   late final TripService trip;
+  late final FirmwareUpdateService firmware;
   late final OrbitSync sync;
 
   bool _started = false;
@@ -202,6 +206,7 @@ final orbitSyncProvider = ChangeNotifierProvider<OrbitSync>((ref) => ref.watch(o
 final orbitDeviceWifiProvider = ChangeNotifierProvider<DeviceWifiService>((ref) => ref.watch(orbitServicesProvider).deviceWifi);
 final orbitLanProvider = ChangeNotifierProvider<LanClient>((ref) => ref.watch(orbitServicesProvider).lan);
 final orbitTripProvider = ChangeNotifierProvider<TripService>((ref) => ref.watch(orbitServicesProvider).trip);
+final orbitFirmwareProvider = ChangeNotifierProvider<FirmwareUpdateService>((ref) => ref.watch(orbitServicesProvider).firmware);
 final orbitTimerProvider = ChangeNotifierProvider<TimerService>((ref) => ref.watch(orbitServicesProvider).timer);
 
 /// Hub status of the OrbitDrive link for [device] (offline when the link targets another device).

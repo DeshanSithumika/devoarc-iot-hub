@@ -14,6 +14,7 @@ import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/media_service
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/notification_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/trip_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/device_wifi_service.dart';
+import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/firmware_update_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/gps_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/time_service.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/services/weather_service.dart';
@@ -31,6 +32,7 @@ class OrbitSync extends ChangeNotifier {
   DeviceWifiService? wifi;
   CommandGate? gate;
   TripService? trip;
+  FirmwareUpdateService? firmware;
   DateTime? _tripSentAt;
   bool _tripSentHasData = false, _overLimit = false;
   OrbitSync({
@@ -176,6 +178,10 @@ class OrbitSync extends ChangeNotifier {
   }
 
   void _onDeviceMessage(DeviceMessage m) {
+    if (m.type == DeviceMessageType.ota) {
+      firmware?.onDeviceProgress(m.raw);
+      return;
+    }
     if (m.type == DeviceMessageType.wifiScan) {
       wifi?.onScanResult(m.raw);
       return;

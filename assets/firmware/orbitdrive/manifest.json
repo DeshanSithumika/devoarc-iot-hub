@@ -1,0 +1,32 @@
+{
+  "firmware": [
+    {
+      "board": "core-revA",
+      "version": "1.0.1",
+      "file": "core-revA.bin",
+      "size": 1381728,
+      "sha256": "c8dfc1d7bcc44886548923193a4fd682d8041b52fa423c90e24319a3c20a440c"
+    },
+    {
+      "board": "ta-c3-supermini",
+      "version": "1.0.1",
+      "file": "ta-c3-supermini.bin",
+      "size": 1513232,
+      "sha256": "fd6d195ebe7347be9781d132bb49bfb371a8643e974c1d59653e80ce727673ca"
+    },
+    {
+      "board": "ta-supermini",
+      "version": "1.0.1",
+      "file": "ta-supermini.bin",
+      "size": 1381664,
+      "sha256": "d69c324d7868d575a194571c520093b733833fc84d3c3ec48bd02941ec1f3468"
+    },
+    {
+      "board": "tb-waveshare128",
+      "version": "1.0.1",
+      "file": "tb-waveshare128.bin",
+      "size": 1398464,
+      "sha256": "3f4e74656fa41a314edecbc485d892e145f1a852e30282a21ee744539dedb88a"
+    }
+  ]
+}
