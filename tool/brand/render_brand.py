@@ -103,6 +103,31 @@ def module_icon_bodycam(size):
     return img.resize((size, size), Image.LANCZOS)
 
 
+VIOLET = (176, 124, 242)
+VIOLET_DEEP = (120, 78, 196)
+
+
+def module_icon_butterfly(size):
+    S = size * SS
+    img = gradient_bg(S, NAVY_TOP, NAVY_BOTTOM).convert("RGBA")
+    c = (S / 2, S / 2)
+
+    def wing(cx, cy, rx, ry, angle, color):
+        layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=color)
+        return layer.rotate(angle, center=(cx, cy), resample=Image.BICUBIC)
+
+    for side in (-1, 1):
+        img = Image.alpha_composite(img, wing(c[0] + side * S * 0.17, c[1] - S * 0.09, S * 0.17, S * 0.12, side * 30, VIOLET + (255,)))
+        img = Image.alpha_composite(img, wing(c[0] + side * S * 0.13, c[1] + S * 0.12, S * 0.11, S * 0.08, side * -35, VIOLET_DEEP + (255,)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([c[0] - S * 0.025, c[1] - S * 0.2, c[0] + S * 0.025, c[1] + S * 0.22], radius=S * 0.025, fill=WHITE + (255,))
+    for side in (-1, 1):  # antennae
+        d.line([(c[0], c[1] - S * 0.19), (c[0] + side * S * 0.08, c[1] - S * 0.31)], fill=WHITE + (255,), width=round(S * 0.012))
+        dot(d, (c[0] + side * S * 0.08, c[1] - S * 0.31), S * 0.018, TEAL + (255,))
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     out = os.path.join(root, "assets", "brand")
@@ -117,6 +142,8 @@ def main():
     if os.path.isdir(mods):
         module_icon_orbitdrive(512).convert("RGB").save(os.path.join(mods, "devoarc.orbitdrive", "icon.png"), optimize=True)
         module_icon_bodycam(512).convert("RGB").save(os.path.join(mods, "devoarc.bodycam", "icon.png"), optimize=True)
+        os.makedirs(os.path.join(mods, "devoarc.bionic_butterfly"), exist_ok=True)
+        module_icon_butterfly(512).convert("RGB").save(os.path.join(mods, "devoarc.bionic_butterfly", "icon.png"), optimize=True)
     print("ok")
 
 

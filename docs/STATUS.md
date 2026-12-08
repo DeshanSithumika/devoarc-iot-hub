@@ -20,6 +20,7 @@ All tests are software-only (fake BLE transport, fake HTTP adapter, in-memory DB
 ## Implemented but not physically tested
 - **OrbitDrive module**: BLE scan/pair (passkey)/reconnect, dashboard sync (GPS speed, time, weather, media, notifications on Android), trip, timer, device settings, Wi-Fi setup, LAN remote (HMAC), diagnostics
 - **BodyCam module**: QR pairing + Wi-Fi join (verified against `/api/status` before registering), live MJPEG preview, record start/stop, recordings download/delete/share, settings, BLE hotspot provisioning, share QR, address fallback
+- **Bionic Butterfly module**: BLE scan/pair, flight controls (throttle, steer/pitch joystick, arm at zero throttle, glide, stop) streamed at 25 Hz, live flight state, battery and remote-override status, auto-reconnect. Firmware side (`bf_phone.h`) unit-tested and confirmed advertising on the board; phone-to-butterfly link not yet tested on a phone
 - Merged native code: Android notification listener + media session channels, Android/iOS camera Wi-Fi join
 
 ## Partially implemented
@@ -35,7 +36,7 @@ All tests are software-only (fake BLE transport, fake HTTP adapter, in-memory DB
 
 ## Not implemented
 - RC car, drone, robot, robotic arm, RC boat, generic IoT modules — no hardware or protocol exists
-- MiniCam (needs DevoArc Family backend), Bionic Butterfly (no phone link)
+- MiniCam (needs DevoArc Family backend)
 - Marketplace product listing/purchase, orders, warranty, support tickets — need commerce backend
 - Integration tests on devices, release signing
 

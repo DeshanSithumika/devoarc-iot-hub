@@ -123,6 +123,8 @@ void main() {
     await tester.tap(nav('Explore'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(card('BodyCam'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(card('BodyCam')); // clear of the bottom navigation bar
+    await tester.pumpAndSettle();
     await tester.tap(card('BodyCam'));
     await tester.pumpAndSettle();
     expect(find.text('Built into this app · checksum verified'), findsNothing, reason: 'below the fold');

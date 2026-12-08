@@ -1,7 +1,7 @@
 # DevoArc IoT Hub
 
 One Flutter app for every DevoArc device. Each product is a **module**: install it from Explore,
-pair the hardware, control it. Currently ships the **OrbitDrive** and **BodyCam** modules, ported
+pair the hardware, control it. Currently ships the **OrbitDrive**, **BodyCam** and **Bionic Butterfly** modules, the first two ported
 from their stand-alone apps (which remain in their product folders, unchanged).
 
 Start with [`docs/AUDIT_AND_PLAN.md`](docs/AUDIT_AND_PLAN.md) and [`docs/STATUS.md`](docs/STATUS.md).
@@ -63,7 +63,7 @@ lib/
                   device contracts + command validation, security (checksum/Ed25519), logging, widgets
   features/       onboarding, dashboard, devices (registry, pairing entry, details), marketplace,
                   modules (manifest, compatibility, catalogue), notifications, account, settings
-  device_modules/ registry.dart + orbitdrive/ + bodycam/   (each: data/ domain/ presentation/)
+  device_modules/ registry.dart + orbitdrive/ + bodycam/ + butterfly/   (each: data/ domain/ presentation/)
 assets/modules/   catalog.source.json (edit) → catalog.json (sealed, bundled)
 test/             core, features, widget, device_modules/*
 ```
