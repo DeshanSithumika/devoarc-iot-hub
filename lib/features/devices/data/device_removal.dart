@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/log.dart';
-import '../../../device_modules/registry.dart';
 import '../../notifications/data/event_log.dart';
 import '../domain/registered_device.dart';
+import '../presentation/device_providers.dart';
 import 'device_repository.dart';
 
 /// Removes a device: lets its module disconnect and clean up, then deletes the record and every
@@ -13,7 +13,7 @@ class DeviceRemoval {
   final Ref _ref;
 
   Future<void> remove(RegisteredDevice device) async {
-    final impl = _ref.read(moduleImplementationsProvider)[device.moduleId];
+    final impl = _ref.read(moduleImplProvider(device.moduleId));
     try {
       await impl?.onDeviceRemoved(_ref, device);
     } catch (e) {

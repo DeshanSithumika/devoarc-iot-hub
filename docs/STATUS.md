@@ -20,7 +20,7 @@ All tests are software-only (fake BLE transport, fake HTTP adapter, in-memory DB
 ## Implemented but not physically tested
 - **OrbitDrive module**: BLE scan/pair (passkey)/reconnect, dashboard sync (GPS speed, time, weather, media, notifications on Android), trip, timer, device settings, Wi-Fi setup, LAN remote (HMAC), diagnostics
 - **BodyCam module**: QR pairing + Wi-Fi join (verified against `/api/status` before registering), live MJPEG preview, record start/stop, recordings download/delete/share, settings, BLE hotspot provisioning, share QR, address fallback
-- **Bionic Butterfly module**: BLE scan/pair, flight controls (throttle, steer/pitch joystick, arm at zero throttle, glide, stop) streamed at 25 Hz, live flight state, battery and remote-override status, auto-reconnect. Firmware side (`bf_phone.h`) unit-tested and confirmed advertising on the board; phone-to-butterfly link not yet tested on a phone
+- **Declarative modules (module player)**: modules described as data in the catalogue (`runtime` section: BLE transport, state, byte frames, expressions, 13 widget types) run without module code in the app; strict validation with readable errors, `tool/check_module.dart` for authors. **Bionic Butterfly** is the first: byte-identical frames to its firmware (`bf_phone.h`), unit- and widget-tested with a fake butterfly; not yet tested on a phone with the real butterfly
 - Merged native code: Android notification listener + media session channels, Android/iOS camera Wi-Fi join
 
 ## Partially implemented

@@ -28,7 +28,8 @@ abstract class ProtocolSpec with _$ProtocolSpec {
   factory ProtocolSpec.fromJson(Map<String, Object?> json) => _$ProtocolSpecFromJson(json);
 }
 
-/// Validated configuration that activates a precompiled module. It never contains code.
+/// Validated module description. It never contains code: it activates a module implemented in the
+/// app, or describes a declarative module that the app's module player runs.
 @freezed
 abstract class ModuleManifest with _$ModuleManifest {
   const ModuleManifest._();
@@ -50,6 +51,11 @@ abstract class ModuleManifest with _$ModuleManifest {
     @Default(<String, Object?>{}) Map<String, Object?> configurationSchema,
     @Default(<Map<String, Object?>>[]) List<Map<String, Object?>> commands,
     @Default(<String>[]) List<String> hardwareNotes,
+
+    /// Declarative module definition (`"kind": "declarative"`): how to talk to the device and what
+    /// its screens show, as data. Lets a module work without module code in the app; see
+    /// lib/device_modules/declarative. Empty for modules implemented in the app.
+    @Default(<String, Object?>{}) Map<String, Object?> runtime,
 
     /// Presentation (optional). The icon is fetched over HTTPS from the catalogue's host and shown
     /// only if its SHA-256 matches [iconSha256], which is covered by the manifest signature.

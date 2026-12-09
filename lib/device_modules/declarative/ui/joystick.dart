@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../app/theme/app_theme.dart';
 
 /// Self-centring 2-axis stick. Reports x (right +) and y (up +), each -1..1, while dragged and 0,0
 /// when released.
@@ -42,10 +42,12 @@ class _JoystickState extends State<Joystick> {
     return Semantics(
       label: widget.label ?? 'Joystick',
       child: GestureDetector(
-        onPanStart: widget.enabled ? (d) {
-          HapticFeedback.selectionClick();
-          _update(d.localPosition);
-        } : null,
+        onPanStart: widget.enabled
+            ? (d) {
+                HapticFeedback.selectionClick();
+                _update(d.localPosition);
+              }
+            : null,
         onPanUpdate: widget.enabled ? (d) => _update(d.localPosition) : null,
         onPanEnd: widget.enabled ? (_) => _release() : null,
         onPanCancel: widget.enabled ? _release : null,

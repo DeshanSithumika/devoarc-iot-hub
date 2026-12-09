@@ -18,6 +18,7 @@ import 'package:devoarc_iot_hub/features/modules/domain/device_module.dart';
 import 'package:devoarc_iot_hub/features/modules/domain/module_manifest.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:devoarc_iot_hub/features/devices/presentation/device_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -190,6 +191,34 @@ void main() {
       expect(a.deactivations, 1);
       await n.setEnabled('a', true);
       expect(a.activations, 2);
+    });
+
+    test('a module with no app code but a valid declarative runtime is installable', () async {
+      final runtime = {
+        'kind': 'declarative',
+        'specVersion': 1,
+        'transport': {'type': 'ble', 'service': '6f1a0001-7b8e-4d3c-9a51-b7e1f1a5b001', 'namePrefix': 'Lamp'},
+        'state': {'on': {'type': 'bool'}},
+        'screen': [
+          {'type': 'toggle', 'bind': 'on', 'label': 'Power'},
+        ],
+      };
+      Map<String, Object?> withRuntime(String id, Object? r) {
+        final m = manifest(id)..remove('checksum');
+        m['runtime'] = r;
+        m['checksum'] = Integrity.jsonChecksum(m);
+        return m;
+      }
+
+      source.items = [...source.items, withRuntime('lamp', runtime), withRuntime('broken', {...runtime, 'screen': 'x'})];
+      c.invalidate(moduleCatalogProvider);
+      final l = await c.read(moduleCatalogProvider.future);
+      expect(entry(l, 'lamp').state, ModuleInstallState.available);
+      expect(entry(l, 'broken').state, ModuleInstallState.incompatible);
+      expect(entry(l, 'broken').reason, contains('definition is invalid'));
+      await c.read(moduleCatalogProvider.notifier).install('lamp');
+      expect(entry(c.read(moduleCatalogProvider).value!, 'lamp').state, ModuleInstallState.installed);
+      expect(c.read(moduleImplProvider('lamp'))?.moduleId, 'lamp');
     });
 
     test('incompatible module cannot be installed', () async {

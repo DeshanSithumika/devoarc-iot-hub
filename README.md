@@ -1,8 +1,13 @@
 # DevoArc IoT Hub
 
 One Flutter app for every DevoArc device. Each product is a **module**: install it from Explore,
-pair the hardware, control it. Currently ships the **OrbitDrive**, **BodyCam** and **Bionic Butterfly** modules, the first two ported
-from their stand-alone apps (which remain in their product folders, unchanged).
+pair the hardware, control it. Two kinds of module:
+
+- **Declarative modules** (e.g. Bionic Butterfly) are pure data in the `devoarc-modules` catalogue:
+  the app's module player builds their pairing, Bluetooth link and control screen from the manifest's
+  `runtime` section. **Adding one needs no app change**: publish it and the app can install it.
+- **Built-in modules** (**OrbitDrive**, **BodyCam**) need deep integrations (encrypted pairing,
+  video, notification access) and ship as code, ported from their stand-alone apps.
 
 Start with [`docs/AUDIT_AND_PLAN.md`](docs/AUDIT_AND_PLAN.md) and [`docs/STATUS.md`](docs/STATUS.md).
 
@@ -30,8 +35,9 @@ Configuration (`config/*.json` via `--dart-define-from-file`, or individual `--d
 Modules are published in the separate **`devoarc-modules`** repository (see its README). The app
 merges that signed catalogue with the modules bundled in the build: highest verified version wins,
 never a downgrade, unsigned or tampered entries dropped, cached for offline use. Explore shows the sync
-state and supports pull-to-refresh. A manifest can configure or enable a module whose code ships in
-the app; it cannot add code.
+state and supports pull-to-refresh. A manifest never contains code: it activates a built-in module, or
+describes a declarative module (format: `devoarc-modules/docs/MODULE_FORMAT.md`). Check a declarative
+module before publishing with `dart run tool/check_module.dart <manifest.json>`.
 
 ## Build
 
@@ -63,12 +69,19 @@ lib/
                   device contracts + command validation, security (checksum/Ed25519), logging, widgets
   features/       onboarding, dashboard, devices (registry, pairing entry, details), marketplace,
                   modules (manifest, compatibility, catalogue), notifications, account, settings
-  device_modules/ registry.dart + orbitdrive/ + bodycam/ + butterfly/   (each: data/ domain/ presentation/)
+  device_modules/ registry.dart (built-in modules) + orbitdrive/ + bodycam/
+                  declarative/  module player: spec/ (format, expressions, frames), runtime/ (BLE link), ui/
 assets/modules/   catalog.source.json (edit) → catalog.json (sealed, bundled)
 test/             core, features, widget, device_modules/*
 ```
 
 ## Adding a product module
+
+**Most products: no app change.** Write a declarative module in `devoarc-modules` (see its
+`docs/MODULE_FORMAT.md`), check it with `tool/check_module.dart`, sign and push it.
+
+**Only when the declarative format cannot express the product** (or to extend the format itself,
+which then serves every later module), write a built-in module:
 
 1. Implement `DeviceModule` in `lib/device_modules/<name>/` (pairing flow returns a `PairedDevice`;
    device home; `watchStatus`; cleanup in `onDeviceRemoved`/`deactivate`). Put secrets only in

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/logging/log.dart';
 import '../../../core/storage/app_database.dart';
+import '../../../device_modules/declarative/declarative_module.dart';
 import '../../../device_modules/registry.dart';
 import '../../devices/data/device_repository.dart';
 import '../../notifications/data/event_log.dart';
@@ -75,7 +76,11 @@ class ModuleCatalog extends AsyncNotifier<List<ModuleEntry>> {
   List<ModuleManifest> _manifests = const [];
 
   AppDatabase get _db => ref.read(appDatabaseProvider);
-  Map<String, DeviceModule> get _impls => ref.read(moduleImplementationsProvider);
+  ModuleResolution _resolve(ModuleManifest m) => ModuleResolver.resolve(ref.read(moduleImplementationsProvider), m);
+  DeviceModule? _impl(String id) {
+    final m = _manifests.where((m) => m.moduleId == id).firstOrNull;
+    return m == null ? null : _resolve(m).module;
+  }
 
   List<ModuleManifest> _bundled = const [];
   List<ModuleManifest> _remote = const [];
@@ -174,7 +179,14 @@ class ModuleCatalog extends AsyncNotifier<List<ModuleEntry>> {
   }
 
   ModuleEntry _entry(ModuleManifest m, InstalledModuleRow? row, String coreVersion, String platform) {
-    final compat = Compatibility.check(m, coreVersion: coreVersion, platform: platform, hasImplementation: _impls.containsKey(m.moduleId));
+    final r = _resolve(m);
+    final compat = Compatibility.check(
+      m,
+      coreVersion: coreVersion,
+      platform: platform,
+      hasImplementation: r.module != null,
+      implementationProblem: r.problem,
+    );
     final origin = _origin[m.moduleId] ?? ModuleOrigin.bundled;
     final transient = _transient[m.moduleId];
     if (transient != null) return ModuleEntry(manifest: m, state: transient, installedVersion: row?.version, origin: origin);
@@ -206,7 +218,8 @@ class ModuleCatalog extends AsyncNotifier<List<ModuleEntry>> {
       m,
       coreVersion: ref.read(appConfigProvider).coreVersion,
       platform: ref.read(platformNameProvider),
-      hasImplementation: _impls.containsKey(moduleId),
+      hasImplementation: _resolve(m).module != null,
+      implementationProblem: _resolve(m).problem,
     );
     if (!compat.compatible) throw ModuleException(compat.reason!);
     // Anti-rollback: an older (even validly signed) manifest never replaces a newer installed one.
@@ -262,7 +275,7 @@ class ModuleCatalog extends AsyncNotifier<List<ModuleEntry>> {
   }
 
   Future<void> _activate(String id) async {
-    final impl = _impls[id];
+    final impl = _impl(id);
     if (impl == null || !_active.add(id)) return;
     try {
       await impl.activate(ref);
@@ -273,7 +286,7 @@ class ModuleCatalog extends AsyncNotifier<List<ModuleEntry>> {
   }
 
   Future<void> _deactivate(String id) async {
-    final impl = _impls[id];
+    final impl = _impl(id);
     if (impl == null || !_active.remove(id)) return;
     await impl.deactivate(ref);
   }

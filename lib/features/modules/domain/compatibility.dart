@@ -40,6 +40,7 @@ abstract final class Compatibility {
     required String coreVersion,
     required String platform,
     required bool hasImplementation,
+    String? implementationProblem,
   }) {
     final core = SemVer.tryParse(coreVersion);
     final min = SemVer.tryParse(m.minimumCoreVersion);
@@ -51,8 +52,8 @@ abstract final class Compatibility {
       return CompatibilityResult.no('Not available on $platform');
     }
     if (!hasImplementation) {
-      // A manifest can only activate code that already ships in this build.
-      return const CompatibilityResult.no('This module needs a newer version of the app.');
+      // Neither built-in code nor a usable declarative definition.
+      return CompatibilityResult.no(implementationProblem ?? 'This module needs a newer version of the app.');
     }
     return const CompatibilityResult.ok();
   }

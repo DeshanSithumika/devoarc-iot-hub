@@ -1,34 +1,38 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:devoarc_iot_hub/app/theme/app_theme.dart';
 import 'package:devoarc_iot_hub/core/device/device_link.dart';
-import 'package:devoarc_iot_hub/device_modules/butterfly/butterfly_providers.dart';
-import 'package:devoarc_iot_hub/device_modules/butterfly/data/butterfly_link.dart';
-import 'package:devoarc_iot_hub/device_modules/butterfly/data/butterfly_protocol.dart';
-import 'package:devoarc_iot_hub/device_modules/butterfly/presentation/butterfly_home_screen.dart';
+import 'package:devoarc_iot_hub/device_modules/declarative/declarative_module.dart';
+import 'package:devoarc_iot_hub/device_modules/declarative/declarative_providers.dart';
+import 'package:devoarc_iot_hub/device_modules/declarative/runtime/declarative_link.dart';
+import 'package:devoarc_iot_hub/device_modules/declarative/spec/runtime_spec.dart';
+import 'package:devoarc_iot_hub/device_modules/declarative/ui/module_icons.dart';
 import 'package:devoarc_iot_hub/device_modules/orbitdrive/data/ble_transport.dart';
+import 'package:devoarc_iot_hub/device_modules/registry.dart';
 import 'package:devoarc_iot_hub/features/devices/data/device_repository.dart';
 import 'package:devoarc_iot_hub/features/devices/domain/registered_device.dart';
+import 'package:devoarc_iot_hub/features/modules/domain/module_manifest.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Granted extends ButterflyPermissions {
-  const _Granted();
-  @override
-  Future<bool> granted() async => true;
-  @override
-  Future<bool> request() async => true;
-}
+Map<String, Object?> butterflyJson() => {
+  ...(jsonDecode(File('test/fixtures/butterfly_manifest.json').readAsStringSync()) as Map).cast<String, Object?>(),
+  'checksum': 'sha256:test',
+};
 
-/// Software butterfly: records control writes and lets the test push status frames / drop the link.
+ModuleManifest butterflyManifest() => ModuleManifest.fromJson(butterflyJson());
+
+/// Software butterfly: records control writes; the test pushes status frames and drops the link.
 class FakeButterfly implements BleTransport {
   final writes = <Uint8List>[];
   final _conn = StreamController<bool>.broadcast();
   final _status = StreamController<Uint8List>.broadcast();
   int connectCalls = 0, failConnects = 0;
-  Uint8List statusFrame = status(state: 0, source: 0);
+  Uint8List statusFrame = status();
 
   static Uint8List status({int version = 1, int mv = 3900, int state = 0, int source = 0, int flags = 1}) {
     final b = ByteData(7)
@@ -55,7 +59,6 @@ class FakeButterfly implements BleTransport {
 
   @override
   Future<void> write(String id, String service, String characteristic, Uint8List value, {required bool withResponse}) async {
-    expect(characteristic, ButterflyUuids.control);
     writes.add(value);
   }
 
@@ -85,60 +88,78 @@ class FakeButterfly implements BleTransport {
   Future<int> readRssi(String id) async => -50;
 }
 
+class _Granted extends BlePermissions {
+  const _Granted();
+  @override
+  Future<bool> granted() async => true;
+  @override
+  Future<bool> request() async => true;
+}
+
 void main() {
-  group('protocol (must match bf_phone.h / bf_protocol.h)', () {
-    test('control frame layout', () {
-      const c = ButterflyControl(throttle: 1, steer: -1, pitch: 0.5, armed: true, glide: true);
-      expect(c.encode(258), [0xB7, 255, 0x81, 64, 0x03, 2]); // steer -127 = 0x81, seq wraps
-      expect(ButterflyControl.idle.encode(0), [0xB7, 0, 0, 0, 0, 0]);
-      expect(const ButterflyControl(throttle: 3, steer: 9).encode(0).sublist(1, 3), [255, 127], reason: 'clamped');
+  test('icon catalogue matches the names modules may use', () {
+    expect(moduleIcons.keys.toSet(), iconNames);
+  });
+
+  group('ModuleResolver', () {
+    test('built-in code wins; otherwise a valid runtime makes a declarative module', () {
+      final builtIns = ProviderContainer().read(moduleImplementationsProvider);
+      final r = ModuleResolver.resolve(builtIns, butterflyManifest());
+      expect(r.module, isA<DeclarativeModule>());
+      expect(r.module!.moduleId, 'devoarc.bionic_butterfly');
+      expect(r.module!.icon, Icons.flutter_dash);
     });
 
-    test('status frame decode', () {
-      final s = ButterflyStatus.decode(FakeButterfly.status(mv: 3750, state: 3, source: 2, flags: 3))!;
-      expect(s.version, 1);
-      expect(s.batteryMv, 3750);
-      expect(s.state, FlightState.failsafeGlide);
-      expect(s.source, ControlSource.phone);
-      expect(s.radioOk, isTrue);
-      expect(s.remoteLinked, isTrue);
-      expect(s.batteryPct, 50);
-      expect(ButterflyStatus.decode(FakeButterfly.status(mv: 120))!.hasBattery, isFalse, reason: 'no divider fitted');
-    });
+    test('no runtime, a newer spec, or an invalid one: not installable, with the reason', () {
+      final noRuntime = ModuleManifest.fromJson({...butterflyJson(), 'runtime': <String, Object?>{}, 'checksum': 'sha256:a'});
+      expect(ModuleResolver.resolve(const {}, noRuntime).problem, contains('newer version of the app'));
 
-    test('rejects foreign or malformed frames', () {
-      expect(ButterflyStatus.decode(Uint8List.fromList([0xB7, 1, 0, 0])), isNull);
-      expect(ButterflyStatus.decode(Uint8List.fromList([0x00, 1, 0, 0, 0, 0, 0])), isNull);
-      expect(ButterflyStatus.decode(FakeButterfly.status(state: 9)), isNull);
-      expect(ButterflyStatus.decode(FakeButterfly.status(source: 7)), isNull);
+      final newer = ModuleManifest.fromJson({
+        ...butterflyJson(),
+        'runtime': <String, Object?>{...(butterflyJson()['runtime']! as Map).cast<String, Object?>(), 'specVersion': 9},
+        'checksum': 'sha256:b',
+      });
+      expect(ModuleResolver.resolve(const {}, newer).problem, contains('newer version of the app'));
+
+      final broken = ModuleManifest.fromJson({
+        ...butterflyJson(),
+        'runtime': <String, Object?>{
+          ...(butterflyJson()['runtime']! as Map).cast<String, Object?>(),
+          'screen': [
+            {'type': 'warp'},
+          ],
+        },
+        'checksum': 'sha256:c',
+      });
+      expect(ModuleResolver.resolve(const {}, broken).problem, contains('definition is invalid'));
     });
   });
 
-  group('ButterflyLink', () {
+  group('DeclarativeLink (butterfly definition)', () {
     late FakeButterfly ble;
-    late ButterflyLink link;
+    late DeclarativeLink link;
+    late RuntimeSpec spec;
 
     setUp(() {
       ble = FakeButterfly();
-      link = ButterflyLink(
-        transport: ble,
-        bleId: 'AA:BB',
-        deviceId: 'dev1',
-        period: const Duration(milliseconds: 10),
-        reconnectDelay: const Duration(milliseconds: 20),
-      );
+      final raw = (butterflyJson()['runtime']! as Map).cast<String, Object?>();
+      spec = RuntimeSpec.parse({
+        ...raw,
+        'transport': {...(raw['transport']! as Map), 'reconnectDelayMs': 200},
+      });
+      link = DeclarativeLink(spec: spec, transport: ble, bleId: 'AA:BB', deviceId: 'dev1');
     });
     tearDown(() => link.dispose());
 
-    test('connects, reads status and streams control frames', () async {
+    test('connects, reads status, streams control frames at the module\'s period', () async {
       final hub = <LinkStatus>[];
-      final sub = ButterflyStatusHub.instance.watch('dev1').listen(hub.add);
+      final sub = DeclarativeStatusHub.instance.watch('dev1').listen(hub.add);
       await link.connect();
       expect(link.status, LinkStatus.connected);
-      expect(link.telemetry?.state, FlightState.disarmed);
+      expect(link.lookup('flightStateLabel'), 'Disarmed');
 
-      link.control = const ButterflyControl(armed: true);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      link.set({'armed': true});
+      await Future<void>.delayed(const Duration(milliseconds: 130));
       expect(ble.writes.length, greaterThanOrEqualTo(3));
       expect(ble.writes.last[4], 0x01, reason: 'armed flag sent');
       final seqs = ble.writes.map((w) => w[5]).toList();
@@ -146,56 +167,56 @@ void main() {
 
       ble.push(FakeButterfly.status(state: 1, source: 2));
       await Future<void>.delayed(Duration.zero);
-      expect(link.telemetry?.state, FlightState.flapping);
-      expect(link.telemetry?.phoneInControl, isTrue);
+      expect(link.lookup('flightStateLabel'), 'Flapping');
 
-      link.stop();
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(ble.writes.last.sublist(1, 5), [0, 0, 0, 0], reason: 'STOP: throttle 0, disarmed');
+      link.set({'throttle': 5, 'steer': -3});
+      expect(link.lookup('throttle'), 1, reason: 'coerced to the declared range');
+      expect(link.lookup('steer'), -1);
       await sub.cancel();
       expect(hub, contains(LinkStatus.connected));
     });
 
-    test('stops sending when the link drops and reconnects by itself', () async {
+    test('stops sending when the link drops, reconnects, and applies onReconnect rules', () async {
       await link.connect();
+      link.set({'armed': true});
       ble.drop();
       await Future<void>.delayed(Duration.zero);
       expect(link.status, LinkStatus.reconnecting);
       final n = ble.writes.length;
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(ble.writes.length, n, reason: 'no frames while down');
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(link.status, LinkStatus.connected);
-      expect(ble.connectCalls, 2);
+      expect(link.lookup('armed'), isTrue, reason: 'short drop-out (<2.5 s): stays armed');
     });
 
-    test('keeps retrying when the butterfly is out of range', () async {
-      ble.failConnects = 2;
+    test('keeps retrying when the device is out of range', () async {
+      ble.failConnects = 1;
       await link.connect();
       expect(link.status, LinkStatus.reconnecting);
       expect(link.error, 'out of range');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(link.status, LinkStatus.connected);
-      expect(ble.connectCalls, 3);
     });
 
-    test('a user disconnect stops frames and does not reconnect', () async {
+    test('button actions read the old state before applying (toggle)', () async {
       await link.connect();
-      await link.disconnect();
-      final n = ble.writes.length;
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(ble.writes.length, n);
-      expect(link.status, LinkStatus.disconnected);
-      expect(ble.connectCalls, 1);
+      final arm = spec.screen.firstWhere((w) => w.type == 'row').children.first;
+      link.set({'glide': true});
+      link.run(arm.actions);
+      expect(link.lookup('armed'), isTrue);
+      expect(link.lookup('glide'), isFalse);
+      link.run(arm.actions);
+      expect(link.lookup('armed'), isFalse);
     });
   });
 
-  group('control screen', () {
+  group('generated screen (butterfly definition)', () {
     final device = RegisteredDevice(
       id: 'ui1',
-      moduleId: kButterflyModuleId,
+      moduleId: 'devoarc.bionic_butterfly',
       name: 'Butterfly 1BDC',
-      model: kButterflyModel,
+      model: 'ESP32-C3',
       hardwareId: 'AA:BB',
       transport: DeviceTransport.ble,
       ownership: Ownership.local,
@@ -204,17 +225,21 @@ void main() {
 
     Future<FakeButterfly> pump(WidgetTester t) async {
       final ble = FakeButterfly();
+      final module = ModuleResolver.resolve(const {}, butterflyManifest()).module!;
       t.view.physicalSize = const Size(1080, 2400);
       t.view.devicePixelRatio = 2.5;
       addTearDown(t.view.reset);
       await t.pumpWidget(
         ProviderScope(
           overrides: [
-            butterflyTransportProvider.overrideWithValue(ble),
-            butterflyPermissionsProvider.overrideWithValue(const _Granted()),
+            declarativeTransportProvider.overrideWithValue(ble),
+            blePermissionsProvider.overrideWithValue(const _Granted()),
             deviceProvider('ui1').overrideWith((ref) => Stream.value(device)),
           ],
-          child: MaterialApp(theme: AppTheme.dark(), home: ButterflyHomeScreen(device: device)),
+          child: MaterialApp(
+            theme: AppTheme.dark(),
+            home: Builder(builder: (c) => module.buildDeviceHome(c, device)),
+          ),
         ),
       );
       await t.pump();
@@ -231,14 +256,14 @@ void main() {
       final ble = await pump(t);
       expect(find.text('Connected'), findsOneWidget);
       expect(find.text('Disarmed'), findsOneWidget);
+      expect(find.text('3.90 V'), findsOneWidget);
+      expect(find.text('BATTERY 67%'), findsOneWidget);
 
-      // Throttle up: ARM is refused in the app (the firmware refuses it too).
       await t.drag(find.byType(Slider), const Offset(0, -60));
       await t.pump();
       expect(find.text('Throttle to 0'), findsOneWidget);
       expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Throttle to 0')).onPressed, isNull);
 
-      // Back to zero: ARM works and the frames carry the armed flag.
       await t.drag(find.byType(Slider), const Offset(0, 400));
       await t.pump();
       await t.tap(find.text('Arm'));
@@ -258,10 +283,10 @@ void main() {
       ble.push(FakeButterfly.status(state: 1, source: 1, flags: 3));
       await t.pump();
       expect(find.text('Remote in control'), findsOneWidget);
+      expect(find.text('Linked'), findsOneWidget);
       expect(find.textContaining('radio remote has priority'), findsOneWidget);
       expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Arm')).onPressed, isNull);
       await close(t);
     });
   });
 }
-

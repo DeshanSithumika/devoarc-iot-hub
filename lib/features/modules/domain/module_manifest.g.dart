@@ -66,6 +66,8 @@ _ModuleManifest _$ModuleManifestFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const <String>[],
+      runtime:
+          json['runtime'] as Map<String, dynamic>? ?? const <String, Object?>{},
       publisher: json['publisher'] as String? ?? 'DevoArc',
       iconUrl: json['iconUrl'] as String?,
       iconSha256: json['iconSha256'] as String?,
@@ -93,6 +95,7 @@ Map<String, dynamic> _$ModuleManifestToJson(_ModuleManifest instance) =>
       'configurationSchema': instance.configurationSchema,
       'commands': instance.commands,
       'hardwareNotes': instance.hardwareNotes,
+      'runtime': instance.runtime,
       'publisher': instance.publisher,
       'iconUrl': instance.iconUrl,
       'iconSha256': instance.iconSha256,
